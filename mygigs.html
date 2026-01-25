@@ -1,111 +1,385 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>📋 My Gigs - Konnect</title>
-  <link rel="stylesheet" href="mygigs.css">
-  <style>
-    .gig-card {
-      background: #fff;
-      padding: 15px;
-      margin: 10px 0;
-      border-radius: 10px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-    }
-    .gig-card h3 {
-      margin: 0;
-    }
-    .delete-btn {
-      background: #e74c3c;
-      color: #fff;
-      padding: 6px 10px;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-    .delete-btn:hover {
-      background: #c0392b;
-    }
-  </style>
-</head>
-<body>
-  <div class="gigs-container">
-    <h1>📋 My Gigs</h1>
-    <div id="gigs-list"></div>
-  </div>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Gigs | Konnect</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-    import { 
-      getAuth, 
-      onAuthStateChanged 
-    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-    import { 
-      getFirestore, 
-      collection, 
-      query, 
-      where, 
-      onSnapshot, 
-      deleteDoc, 
-      doc 
-    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
-      authDomain: "konnect-7d7a3.firebaseapp.com",
-      projectId: "konnect-7d7a3",
-      storageBucket: "konnect-7d7a3.appspot.com",
-      messagingSenderId: "179662401817",
-      appId: "1:179662401817:web:f3faf467f5a54232eb5588"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    const gigsList = document.getElementById("gigs-list");
-
-    // 🗑️ Function to delete gig
-    async function deleteGig(id) {
-      if (confirm("Are you sure you want to delete this gig?")) {
-        await deleteDoc(doc(db, "jobs", id));
-        alert("Gig deleted successfully!");
-      }
-    }
-
-    onAuthStateChanged(auth, (user) => {
-      if (!user) {
-        alert("Please log in first.");
-        window.location.href = "login.html?role=worker";
-        return;
-      }
-
-      const q = query(collection(db, "jobs"), where("createdBy", "==", user.uid));
-      onSnapshot(q, (snapshot) => {
-        gigsList.innerHTML = "";
-
-        if (snapshot.empty) {
-          gigsList.innerHTML = "<p>No gigs posted yet.</p>";
-          return;
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-main: #2b2d42;
+            --text-muted: #6c757d;
+            --danger-color: #e63946;
         }
 
-        snapshot.forEach(docSnap => {
-          const job = docSnap.data();
-          gigsList.innerHTML += `
-            <div class="gig-card">
-              <h3>${job.job} (${job.category})</h3>
-              <p><b>Location:</b> ${job.location}</p>
-              <p><b>Time:</b> ${job.time}</p>
-              <p><b>Status:</b> ${job.status}</p>
-              <button class="delete-btn" onclick="deleteGig('${docSnap.id}')">🗑 Delete</button>
-            </div>
-          `;
-        });
-      });
-    });
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
 
-    // expose deleteGig globally
-    window.deleteGig = deleteGig;
-  </script>
+        /* Navbar */
+        .navbar {
+            background-color: var(--card-bg);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+        }
+
+        /* Gig Cards */
+        .gig-card {
+            border: none;
+            border-radius: 12px;
+            background: var(--card-bg);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gig-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .gig-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--primary-color);
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            background-color: #eef2ff;
+            color: var(--primary-color);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+        .info-row i {
+            width: 20px;
+            color: var(--primary-color);
+            opacity: 0.7;
+        }
+
+        .btn-delete {
+            color: var(--danger-color);
+            background: rgba(230, 57, 70, 0.1);
+            border: none;
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-delete:hover {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        /* Status Badge */
+        .badge-status {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-weight: 500;
+            padding: 0.5em 0.8em;
+            border-radius: 30px;
+            font-size: 0.75rem;
+        }
+
+        /* Loading & Empty States */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+        .empty-state i {
+            font-size: 3rem;
+            color: #d1d5db;
+            margin-bottom: 1rem;
+        }
+
+        /* Animation */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translate3d(0, 20px, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+
+        .animate-card {
+            animation: fadeInUp 0.5s ease-out forwards;
+            opacity: 0;
+        }
+
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fa-solid fa-layer-group me-2"></i>Konnect<span class="fw-light text-dark">Gigs</span>
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="badge bg-light text-dark border me-2" id="user-email">Loading...</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container py-5">
+        <div class="row mb-4 align-items-end">
+            <div class="col-md-8">
+                <h2 class="fw-bold text-dark mb-1">My Posted Gigs</h2>
+                <p class="text-muted mb-0">Manage the jobs you have listed on the platform.</p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <button class="btn btn-primary" onclick="window.location.href='setjob.html'">
+                    <i class="fa-solid fa-plus me-2"></i>Post New Gig
+                </button>
+            </div>
+        </div>
+
+        <div id="gigs-container" class="row g-4">
+            <div class="col-12 text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2 text-muted">Loading your gigs...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-body text-center p-4">
+                    <div class="mb-3 text-danger">
+                        <i class="fa-regular fa-trash-can fa-3x"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">Delete this Gig?</h5>
+                    <p class="text-muted mb-4">This action cannot be undone. The job will be removed from the public listing.</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-danger px-4" id="confirmDeleteBtn">Yes, Delete</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="liveToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-message">
+                    Action successful!
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Firebase & App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+        import { 
+            getFirestore, collection, query, where, onSnapshot, deleteDoc, doc 
+        } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
+            authDomain: "konnect-7d7a3.firebaseapp.com",
+            projectId: "konnect-7d7a3",
+            storageBucket: "konnect-7d7a3.appspot.com",
+            messagingSenderId: "179662401817",
+            appId: "1:179662401817:web:f3faf467f5a54232eb5588"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const gigsContainer = document.getElementById("gigs-container");
+        const userEmailSpan = document.getElementById("user-email");
+        
+        // Modal & Delete Logic variables
+        let gigIdToDelete = null;
+        const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+        // Toast Logic
+        const toastEl = document.getElementById('liveToast');
+        const toastMsg = document.getElementById('toast-message');
+        const bsToast = new bootstrap.Toast(toastEl);
+
+        function showToast(message, isError = false) {
+            toastMsg.textContent = message;
+            toastEl.className = `toast align-items-center text-white border-0 ${isError ? 'bg-danger' : 'bg-success'}`;
+            bsToast.show();
+        }
+
+        // --- Delete Workflow ---
+        window.openDeleteModal = function(id) {
+            gigIdToDelete = id;
+            deleteModal.show();
+        };
+
+        confirmDeleteBtn.addEventListener('click', async () => {
+            if (!gigIdToDelete) return;
+            
+            // Show loading state on button
+            const originalText = confirmDeleteBtn.innerHTML;
+            confirmDeleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Deleting...';
+            confirmDeleteBtn.disabled = true;
+
+            try {
+                await deleteDoc(doc(db, "jobs", gigIdToDelete));
+                showToast("Gig deleted successfully.");
+                deleteModal.hide();
+            } catch (error) {
+                console.error("Error deleting:", error);
+                showToast("Failed to delete gig.", true);
+            } finally {
+                // Reset Modal
+                confirmDeleteBtn.innerHTML = originalText;
+                confirmDeleteBtn.disabled = false;
+                gigIdToDelete = null;
+            }
+        });
+
+        // --- Main Logic ---
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                gigsContainer.innerHTML = `
+                    <div class="col-12 empty-state">
+                        <i class="fa-solid fa-lock"></i>
+                        <h4>Authentication Required</h4>
+                        <p>Please log in to manage your gigs.</p>
+                        <a href="login.html" class="btn btn-primary mt-3">Log In</a>
+                    </div>`;
+                userEmailSpan.textContent = "Guest";
+                return;
+            }
+
+            userEmailSpan.textContent = user.email;
+
+            // Real-time listener
+            const q = query(collection(db, "jobs"), where("createdBy", "==", user.uid));
+            
+            onSnapshot(q, (snapshot) => {
+                if (snapshot.empty) {
+                    gigsContainer.innerHTML = `
+                        <div class="col-12 empty-state">
+                            <i class="fa-solid fa-clipboard-list"></i>
+                            <h4>No Gigs Posted Yet</h4>
+                            <p>You haven't posted any jobs. Start by creating your first gig!</p>
+                            <a href="post_job.html" class="btn btn-outline-primary mt-2">Post a Job</a>
+                        </div>`;
+                    return;
+                }
+
+                let html = "";
+                let index = 0;
+
+                snapshot.forEach(docSnap => {
+                    const job = docSnap.data();
+                    const delayClass = index < 5 ? `delay-${index}` : '';
+                    index++;
+
+                    // Determine Badge Color based on status (assuming status exists)
+                    let badgeClass = 'bg-secondary';
+                    if (job.status === 'open' || job.status === 'active') badgeClass = 'bg-success';
+                    if (job.status === 'closed') badgeClass = 'bg-dark';
+
+                    html += `
+                        <div class="col-md-6 col-lg-4 animate-card ${delayClass}">
+                            <div class="card gig-card p-4">
+                                <span class="badge badge-status ${badgeClass}">${job.status || 'Active'}</span>
+                                
+                                <div class="card-icon shadow-sm">
+                                    <i class="fa-solid fa-briefcase"></i>
+                                </div>
+                                
+                                <h5 class="fw-bold text-dark mb-1">${job.job || 'Untitled Job'}</h5>
+                                <p class="text-muted small mb-3 text-uppercase fw-bold" style="letter-spacing: 0.5px; font-size: 0.7rem;">
+                                    ${job.category || 'General'}
+                                </p>
+
+                                <div class="mb-4">
+                                    <div class="info-row">
+                                        <i class="fa-solid fa-location-dot me-2"></i> ${job.location || 'Remote'}
+                                    </div>
+                                    <div class="info-row">
+                                        <i class="fa-regular fa-clock me-2"></i> ${job.time || 'Flexible'}
+                                    </div>
+                                </div>
+
+                                <div class="mt-auto pt-3 border-top">
+                                    <button class="btn-delete" onclick="openDeleteModal('${docSnap.id}')">
+                                        <i class="fa-regular fa-trash-can me-2"></i>Delete Gig
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                gigsContainer.innerHTML = html;
+            }, (error) => {
+                console.error("Error fetching gigs:", error);
+                gigsContainer.innerHTML = `
+                    <div class="col-12 text-center text-danger py-5">
+                        <i class="fa-solid fa-triangle-exclamation fa-2x mb-3"></i>
+                        <p>Error loading gigs. Please refresh.</p>
+                    </div>`;
+            });
+        });
+    </script>
 </body>
 </html>

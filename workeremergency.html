@@ -1,172 +1,344 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Emergency Requests – Konnect</title>
-  <style>
-    body {
-      font-family: Arial;
-      background: #f4f6f9;
-      padding: 20px;
-    }
-    .container {
-      max-width: 700px;
-      margin: auto;
-      background: #fff;
-      padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    }
-    h2 {
-      text-align: center;
-      margin-bottom: 20px;
-    }
-    .request-card {
-      background: #fff;
-      margin-top: 15px;
-      padding: 15px;
-      border-left: 5px solid #e74c3c;
-      border-radius: 8px;
-      box-shadow: 0px 3px 10px rgba(0,0,0,0.08);
-    }
-    .btn {
-      padding: 10px 15px;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .btn-accept { background: #2ecc71; float: right; }
-    .btn-accept:hover { background: #27ae60; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Requests – Konnect</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --emergency-red: #dc3545;
+            --konnect-blue: #0d6efd;
+            --konnect-dark: #2c3e50;
+        }
 
-    .btn-complete { background: #3498db; float: right; }
-    .btn-complete:hover { background: #2980b9; }
-  </style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        /* Header Styling */
+        .dashboard-header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
+            padding: 2.5rem 1rem;
+            color: white;
+            border-bottom: 4px solid var(--emergency-red);
+            margin-bottom: 2rem;
+        }
+
+        .status-dot {
+            height: 10px;
+            width: 10px;
+            background-color: #28a745;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            box-shadow: 0 0 8px #28a745;
+            animation: pulse-green 2s infinite;
+        }
+
+        @keyframes pulse-green {
+            0% { transform: scale(0.95); opacity: 1; }
+            70% { transform: scale(1.5); opacity: 0; }
+            100% { transform: scale(0.95); opacity: 0; }
+        }
+
+        /* Request Cards */
+        .request-card {
+            background: white;
+            border: none;
+            border-radius: 1rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+            overflow: hidden;
+            border-left: 6px solid var(--emergency-red);
+        }
+
+        .request-card.accepted {
+            border-left-color: #28a745;
+        }
+
+        .request-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .type-icon {
+            width: 48px;
+            height: 48px;
+            background: #fff5f5;
+            color: var(--emergency-red);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .accepted .type-icon {
+            background: #f0fff4;
+            color: #28a745;
+        }
+
+        .btn-action {
+            font-weight: 700;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.85rem;
+        }
+
+        /* Audio Interaction Bar */
+        #audio-notice {
+            background: #fff3cd;
+            color: #856404;
+            padding: 10px;
+            text-align: center;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #ffeeba;
+        }
+
+        /* Empty State */
+        .empty-state {
+            padding: 4rem 1rem;
+            text-align: center;
+            opacity: 0.6;
+        }
+
+        #notification-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+        }
+    </style>
 </head>
-
 <body>
 
-<div class="container">
-  <h2>🚨 Emergency Requests</h2>
-  <div id="reqList">Loading emergency requests...</div>
-</div>
+    <div id="notification-box"></div>
 
-<!-- Emergency alert sound -->
-<audio id="alertSound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+    <!-- Browser Audio Policy Notice -->
+    <div id="audio-notice">
+        <i data-lucide="info" size="16" class="me-2"></i> 
+        Click anywhere on the page to enable emergency audio alerts.
+    </div>
 
-<script type="module">
+    <header class="dashboard-header shadow-sm">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 fw-bold mb-0">Live Emergency Monitor</h1>
+                <div class="d-flex align-items-center small mt-1 opacity-75">
+                    <span class="status-dot"></span>
+                    <span>Monitoring incoming requests...</span>
+                </div>
+            </div>
+            <div class="text-end d-none d-md-block">
+                <div class="small fw-bold text-uppercase opacity-50">Worker Station</div>
+                <div id="workerName" class="fw-medium">Authenticating...</div>
+            </div>
+        </div>
+    </header>
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {
-  getFirestore, collection, query, where, onSnapshot,
-  doc, updateDoc
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    <main class="container mb-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div id="reqList">
+                    <!-- Loading state -->
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary mb-3" role="status"></div>
+                        <p class="text-muted">Connecting to dispatch...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
 
-const firebaseConfig = {
-  apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
-  authDomain: "konnect-7d7a3.firebaseapp.com",
-  projectId: "konnect-7d7a3",
-  storageBucket: "konnect-7d7a3.appspot.com",
-  messagingSenderId: "179662401817",
-  appId: "1:179662401817:web:f3faf467f5a54232eb5588"
-};
+    <!-- Emergency alert sound -->
+    <audio id="alertSound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
+    <!-- Firebase Configuration -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 
-let firstLoad = true; // To avoid sound playing on page load
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
+            authDomain: "konnect-7d7a3.firebaseapp.com",
+            projectId: "konnect-7d7a3",
+            storageBucket: "konnect-7d7a3.appspot.com",
+            messagingSenderId: "179662401817",
+            appId: "1:179662401817:web:f3faf467f5a54232eb5588"
+        };
 
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    document.getElementById("reqList").innerHTML = "Please login.";
-    return;
-  }
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
 
-  const workerId = user.uid;
+        lucide.createIcons();
 
-  loadLiveRequests(workerId); // Real-time updates
-});
+        let firstLoad = true;
+        const reqList = document.getElementById("reqList");
+        const alertSound = document.getElementById("alertSound");
 
+        // UI Toast Helper
+        const showToast = (message, type = 'primary') => {
+            const box = document.getElementById('notification-box');
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type} alert-dismissible fade show shadow border-0`;
+            toast.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+            box.appendChild(toast);
+            setTimeout(() => { if(toast) toast.remove(); }, 5000);
+        };
 
-// ========== REAL-TIME LIVE UPDATES =============
-function loadLiveRequests(workerId) {
-  const q = query(
-    collection(db, "emergency_requests"),
-    where("status", "!=", "completed") // Only active emergencies
-  );
+        // Browser requires a click to allow audio
+        document.body.addEventListener('click', () => {
+            document.getElementById('audio-notice').style.display = 'none';
+        }, { once: true });
 
-  onSnapshot(q, (snap) => {
-    let html = "";
-    let newEmergency = false;
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                reqList.innerHTML = `<div class="alert alert-warning">Unauthorized. Please log in as a worker.</div>`;
+                signInAnonymously(auth); // Fallback for preview
+                return;
+            }
 
-    snap.forEach(req => {
-      const d = req.data();
+            // Display worker identity
+            document.getElementById("workerName").innerText = user.email || "Active Responder";
+            loadLiveRequests(user.uid);
+        });
 
-      // Detect new request for sound alert
-      if (!firstLoad && d.status === "pending") {
-        newEmergency = true;
-      }
+        function loadLiveRequests(workerId) {
+            const q = query(
+                collection(db, "emergency_requests"),
+                where("status", "!=", "completed")
+            );
 
-      html += `
-        <div class="request-card">
-          <p><b>Type:</b> ${d.emergencyType}</p>
-          <p><b>Location:</b> ${d.location}</p>
-          <p><b>Requested At:</b> ${d.createdAt.toDate().toLocaleString()}</p>
-      `;
+            onSnapshot(q, (snap) => {
+                let html = "";
+                let newEmergency = false;
 
-      // Accept button (only pending)
-      if (d.status === "pending") {
-        html += `
-          <button class="btn btn-accept" onclick="acceptReq('${req.id}')">Accept</button>
-        `;
-      }
+                if (snap.empty) {
+                    reqList.innerHTML = `
+                        <div class="empty-state">
+                            <i data-lucide="shield-check" size="64" class="text-muted mb-3"></i>
+                            <h4 class="text-muted">No active emergencies</h4>
+                            <p class="text-muted">Everything is currently under control.</p>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
 
-      // Complete button (only if worker accepted)
-      if (d.status === "accepted" && d.assignedWorkerId === auth.currentUser.uid) {
-        html += `
-          <button class="btn btn-complete" onclick="completeReq('${req.id}')">✔ Complete</button>
-        `;
-      }
+                snap.forEach(req => {
+                    const d = req.data();
+                    const isAcceptedByMe = d.status === "accepted" && d.assignedWorkerId === workerId;
+                    const isPending = d.status === "pending";
 
-      html += `</div>`;
-    });
+                    // Only show if it's pending OR if I'm the one who accepted it
+                    if (!isPending && !isAcceptedByMe) return;
 
-    document.getElementById("reqList").innerHTML = html || "<p>No emergency requests.</p>";
+                    if (!firstLoad && isPending) {
+                        newEmergency = true;
+                    }
 
-    // Play alert sound ONLY for new requests, not old loads
-    if (newEmergency) {
-      document.getElementById("alertSound").play();
-    }
+                    const dateStr = d.createdAt ? d.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Recently";
+                    
+                    html += `
+                        <div class="request-card p-4 ${isAcceptedByMe ? 'accepted' : ''}">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <div class="type-icon shadow-sm">
+                                        <i data-lucide="${getIconForType(d.emergencyType)}"></i>
+                                    </div>
+                                </div>
+                                <div class="col">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <h5 class="fw-bold mb-0">${d.emergencyType}</h5>
+                                            <p class="text-muted small mb-0"><i data-lucide="map-pin" size="12"></i> ${d.location}</p>
+                                        </div>
+                                        <span class="badge ${isAcceptedByMe ? 'bg-success' : 'bg-danger'} text-uppercase" style="font-size: 0.65rem;">
+                                            ${d.status}
+                                        </span>
+                                    </div>
+                                    <div class="mt-2 small text-muted">
+                                        <i data-lucide="clock" size="12"></i> Requested at ${dateStr}
+                                    </div>
+                                </div>
+                                <div class="col-md-auto mt-3 mt-md-0 text-end">
+                                    ${isPending ? `
+                                        <button class="btn btn-danger btn-action shadow-sm" onclick="acceptReq('${req.id}')">
+                                            Accept Task
+                                        </button>
+                                    ` : `
+                                        <button class="btn btn-success btn-action shadow-sm" onclick="completeReq('${req.id}')">
+                                            <i data-lucide="check" size="16" class="me-1"></i> Finish
+                                        </button>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
 
-    firstLoad = false;
-  });
-}
+                reqList.innerHTML = html || `<div class="empty-state"><p class="text-muted">No active tasks for you.</p></div>`;
+                lucide.createIcons();
 
+                if (newEmergency) {
+                    alertSound.play().catch(e => console.log("Audio blocked by browser"));
+                    showToast("🚨 <strong>NEW EMERGENCY:</strong> A new request has been detected!", "danger");
+                }
 
-// ========== ACCEPT EMERGENCY ==========
-window.acceptReq = async function (reqId) {
-  const workerId = auth.currentUser.uid;
+                firstLoad = false;
+            }, (error) => {
+                console.error(error);
+                reqList.innerHTML = `<div class="alert alert-danger">Error syncing with dispatch. Please check your connection.</div>`;
+            });
+        }
 
-  await updateDoc(doc(db, "emergency_requests", reqId), {
-    status: "accepted",
-    assignedWorkerId: workerId
-  });
+        function getIconForType(type) {
+            const t = type.toLowerCase();
+            if (t.includes('electr')) return 'zap';
+            if (t.includes('water') || t.includes('plumb')) return 'droplets';
+            if (t.includes('fuel')) return 'fuel';
+            if (t.includes('ac') || t.includes('fridge')) return 'snowflake';
+            if (t.includes('medic')) return 'ambulance';
+            return 'alert-triangle';
+        }
 
-  alert("Emergency request accepted!");
-};
+        window.acceptReq = async function (reqId) {
+            try {
+                const workerId = auth.currentUser.uid;
+                await updateDoc(doc(db, "emergency_requests", reqId), {
+                    status: "accepted",
+                    assignedWorkerId: workerId
+                });
+                showToast("Emergency accepted. Proceed to location.", "success");
+            } catch (err) {
+                showToast("Failed to accept. It might have been taken.", "warning");
+            }
+        };
 
+        window.completeReq = async function (reqId) {
+            try {
+                await updateDoc(doc(db, "emergency_requests", reqId), {
+                    status: "completed"
+                });
+                showToast("Emergency task marked as completed.", "primary");
+            } catch (err) {
+                showToast("Update failed.", "danger");
+            }
+        };
 
-// ========== COMPLETE EMERGENCY ==========
-window.completeReq = async function (reqId) {
-  await updateDoc(doc(db, "emergency_requests", reqId), {
-    status: "completed"
-  });
-
-  alert("Emergency marked as completed!");
-};
-
-</script>
-
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

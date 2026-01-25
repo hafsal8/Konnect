@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Konnect Admin – Transfer Workers to AI</title>
+  <style>
+    body {
+      background: #f5f5f5;
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    .box {
+      width: 680px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.1);
+    }
+    h2 {
+      margin-top: 0;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    #status {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    #log {
+      margin-top: 20px;
+      background: #1e1e1e;
+      color: #e5e5e5;
+      padding: 15px;
+      border-radius: 10px;
+      height: 300px;
+      overflow-y: auto;
+      font-size: 12px;
+      font-family: Consolas, monospace;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h2>Konnect Admin – Transfer Workers to WorkerAI</h2>
+  <p>This tool transfers cleaned worker data into <b>workerai</b> collection for AI ranking.</p>
+
+  <button id="transferBtn">Transfer to WorkerAI</button>
+  <div id="status">Idle</div>
+  <pre id="log"></pre>
+</div>
+
+<script type="module">
+
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getFirestore,
+    collection,
+    getDocs,
+    doc,
+    setDoc,
+    updateDoc
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+  apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
+  authDomain: "konnect-7d7a3.firebaseapp.com",
+  projectId: "konnect-7d7a3",
+  storageBucket: "konnect-7d7a3.appspot.com",
+  messagingSenderId: "179662401817",
+  appId: "1:179662401817:web:f3faf467f5a54232eb5588"
+};
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+
+  const transferBtn = document.getElementById("transferBtn");
+  const statusEl = document.getElementById("status");
+  const logEl = document.getElementById("log");
+
+  function log(msg) {
+    const time = new Date().toLocaleTimeString();
+    logEl.textContent += `[${time}] ${msg}\n`;
+    logEl.scrollTop = logEl.scrollHeight;
+    console.log(msg);
+  }
+
+  async function transferToAI() {
+    statusEl.textContent = "Loading workers...";
+    log("Fetching workers from Firestore...");
+
+    const workersSnap = await getDocs(collection(db, "workers"));
+    log(`Found ${workersSnap.size} workers`);
+
+    let count = 0;
+
+    for (const workerDoc of workersSnap.docs) {
+      const workerId = workerDoc.id;
+      const w = workerDoc.data();
+
+      // ⭐ Correct average rating
+      const avgRating =
+        w.ratingCount && w.ratingCount > 0
+          ? w.ratingSum / w.ratingCount
+          : 0;
+
+      // ⭐ Handle GeoPoint
+      let lat = null;
+      let lng = null;
+      if (w.locationGeo) {
+        lat = w.locationGeo.latitude;
+        lng = w.locationGeo.longitude;
+      }
+
+      // ⭐ AI-ready data object
+      const aiData = {
+        name: w.name || "",
+        location: w.location || "",
+        skills: w.skills || [],
+        avgRating,
+        completedJobs: w.completedJobs || 0,
+        totalJobs: w.totalJobs || 0,
+        reviews: w.reviews || 0,
+        lat,
+        lng,
+        updatedAt: new Date()
+      };
+
+      // ⭐ Write to workerai/{workerId}
+      try {
+        await updateDoc(doc(db, "workerai", workerId), aiData);
+      } catch (_) {
+        await setDoc(doc(db, "workerai", workerId), aiData);
+      }
+
+      count++;
+      statusEl.textContent = `Transferred ${count}/${workersSnap.size}`;
+      log(`Worker ${workerId} synced to workerai`);
+    }
+
+    statusEl.textContent = "✅ Transfer complete!";
+    log("All workers transferred to workerai successfully.");
+  }
+
+  transferBtn.addEventListener("click", async () => {
+    transferBtn.disabled = true;
+    logEl.textContent = "";
+
+    try {
+      await transferToAI();
+    } catch (err) {
+      log("❌ ERROR: " + err.message);
+    }
+
+    transferBtn.disabled = false;
+  });
+
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Konnect Admin – Recalculate WorkerAI</title>
+  <style>
+    body { font-family: Arial; padding: 30px; }
+    input { padding: 8px; width: 300px; }
+    button { padding: 10px 20px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <h1>Konnect Admin – Worker AI Updater</h1>
+  <p>Use this page to manually update the workerai collection.</p>
+
+  <hr><br>
+
+  <!-- Update Specific Worker -->
+  <h3>Update One Worker AI</h3>
+  <input type="text" id="workerIdInput" placeholder="Enter worker ID">
+  <br>
+  <button id="updateOneBtn">Update WorkerAI</button>
+
+  <br><br><hr><br>
+
+  <!-- Update All Workers -->
+  <h3>Update AI for ALL Workers</h3>
+  <button id="updateAllBtn">Update All Workers</button>
+
+  <script type="module">
+    import { updateWorkerAI, updateAllWorkersAI } from "./updateWorkerAI.js";
+
+    document.getElementById("updateOneBtn").onclick = async () => {
+      const workerId = document.getElementById("workerIdInput").value.trim();
+      if (!workerId) return alert("Enter worker ID!");
+
+      await updateWorkerAI(workerId);
+      alert("WorkerAI updated for: " + workerId);
+    };
+
+    document.getElementById("updateAllBtn").onclick = async () => {
+      await updateAllWorkersAI();
+      alert("WorkerAI updated for ALL workers!");
+    };
+  </script>
+
+</body>
+</html>

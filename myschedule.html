@@ -1,188 +1,448 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Worker Schedule</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f4f4f9;
-      padding: 20px;
-    }
-    h1 {
-      text-align: center;
-      color: #333;
-    }
-    #schedule {
-      max-width: 700px;
-      margin: 20px auto;
-    }
-    .schedule-card {
-      background: white;
-      border-radius: 10px;
-      padding: 15px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-    }
-    .schedule-card p {
-      margin: 5px 0;
-    }
-    .btn {
-      padding: 8px 12px;
-      margin-top: 10px;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .btn-complete {
-      background: #4CAF50;
-      color: white;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Schedule | KonnectWorker</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --success-color: #2ecc71;
+            --info-color: #4895ef;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-main: #2b2d42;
+            --text-muted: #6c757d;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        /* Navbar */
+        .navbar {
+            background-color: var(--card-bg);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+        }
+
+        /* Tabs Styling */
+        .nav-pills .nav-link {
+            color: var(--text-muted);
+            font-weight: 500;
+            border-radius: 8px;
+            padding: 10px 20px;
+            margin-right: 10px;
+            transition: all 0.3s;
+        }
+
+        .nav-pills .nav-link.active {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 10px rgba(67, 97, 238, 0.3);
+        }
+
+        /* Card Styling */
+        .schedule-card {
+            border: none;
+            border-radius: 12px;
+            background: var(--card-bg);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            border-left: 5px solid transparent;
+        }
+
+        .schedule-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-active { border-left-color: var(--primary-color); }
+        .card-completed { border-left-color: var(--success-color); }
+
+        .card-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .card-value {
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 12px;
+        }
+
+        .btn-complete {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 500;
+            width: 100%;
+            transition: all 0.2s;
+        }
+
+        .btn-complete:hover {
+            background-color: var(--secondary-color);
+            transform: scale(1.02);
+        }
+
+        .btn-complete:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 20px, 0);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+
+        .animate-up {
+            animation: fadeInUp 0.5s ease-out forwards;
+            opacity: 0; /* hidden initially */
+        }
+        
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        /* Toast */
+        .toast-container {
+            z-index: 1060;
+        }
+    </style>
 </head>
 <body>
-  <h1>My Schedule</h1>
-  <div id="schedule"><p>Loading...</p></div>
-  <script type="module">
-  // === Import Firebase Modules ===
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import {
-    getFirestore,
-    collection,
-    query,
-    where,
-    getDocs,
-    doc,
-    updateDoc
-  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-  // === Firebase Configuration ===
-  const firebaseConfig = {
-    apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
-    authDomain: "konnect-7d7a3.firebaseapp.com",
-    projectId: "konnect-7d7a3",
-    storageBucket: "konnect-7d7a3.appspot.com",
-    messagingSenderId: "179662401817",
-    appId: "1:179662401817:web:f3faf467f5a54232eb5588"
-  };
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fa-solid fa-calendar-check me-2"></i>Konnect<span class="fw-light text-dark">Schedule</span>
+            </a>
+            <div class="d-flex align-items-center">
+                 <div id="auth-status" class="badge bg-light text-secondary border">Checking ID...</div>
+            </div>
+        </div>
+    </nav>
 
-  // === Initialize Firebase ===
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const auth = getAuth(app);
+    <div class="container py-5">
+        <!-- Header -->
+        <div class="row mb-4 align-items-center">
+            <div class="col-md-6">
+                <h2 class="fw-bold mb-1">My Schedule</h2>
+                <p class="text-muted mb-0">Manage your active jobs and view work history.</p>
+            </div>
+            <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                <ul class="nav nav-pills justify-content-md-end" id="scheduleTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="active-tab" data-bs-toggle="pill" data-bs-target="#active-content" type="button" role="tab">
+                            <i class="fa-solid fa-business-time me-2"></i>Active Jobs
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="history-tab" data-bs-toggle="pill" data-bs-target="#history-content" type="button" role="tab">
+                            <i class="fa-solid fa-clock-rotate-left me-2"></i>History
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
 
-  const scheduleDiv = document.getElementById("schedule");
+        <!-- Content Area -->
+        <div class="tab-content" id="scheduleTabContent">
+            
+            <!-- Active Jobs Tab -->
+            <div class="tab-pane fade show active" id="active-content" role="tabpanel">
+                <div id="accepted-list" class="row g-4">
+                    <div class="col-12 text-center py-5">
+                        <div class="spinner-border text-primary" role="status"></div>
+                    </div>
+                </div>
+            </div>
 
-  // === Helper: Format Firestore Timestamp ===
-  function formatTimestamp(ts) {
-    if (!ts) return "N/A";
-    try {
-      if (typeof ts.toDate === "function") {
-        return ts.toDate().toLocaleString();
-      } else if (ts.seconds) {
-        return new Date(ts.seconds * 1000).toLocaleString();
-      }
-      return "Invalid Date";
-    } catch (e) {
-      return "N/A";
-    }
-  }
+            <!-- History Tab -->
+            <div class="tab-pane fade" id="history-content" role="tabpanel">
+                <div id="completed-list" class="row g-4">
+                    <div class="col-12 text-center py-5">
+                        <div class="spinner-border text-secondary" role="status"></div>
+                    </div>
+                </div>
+            </div>
 
-  // === Load Accepted & Completed Jobs ===
-  async function loadSchedule() {
-    const user = auth.currentUser;
-    if (!user) {
-      scheduleDiv.innerHTML = "<p>Please login to see your schedule</p>";
-      return;
-    }
+        </div>
+    </div>
 
-    // Fetch accepted jobs
-    const acceptedQuery = query(
-      collection(db, "bookings"),
-      where("workerId", "==", user.uid),
-      where("status", "==", "accepted")
-    );
+    <!-- Toast Notifications -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="liveToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-message">
+                    Action successful!
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
 
-    const acceptedSnap = await getDocs(acceptedQuery);
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
-    // Fetch completed (workDone) jobs
-    const doneQuery = query(
-      collection(db, "bookings"),
-      where("workerId", "==", user.uid),
-      where("status", "in", ["workDone", "completed"])
-    );
+    <!-- Firebase & App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import {
+            getFirestore, collection, query, where, getDocs, doc, updateDoc, orderBy
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-    const doneSnap = await getDocs(doneQuery);
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
+            authDomain: "konnect-7d7a3.firebaseapp.com",
+            projectId: "konnect-7d7a3",
+            storageBucket: "konnect-7d7a3.appspot.com",
+            messagingSenderId: "179662401817",
+            appId: "1:179662401817:web:f3faf467f5a54232eb5588"
+        };
 
-    let html = "";
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
 
-    // === Accepted Jobs Section ===
-    html += `<h3>Accepted Jobs</h3>`;
-    if (acceptedSnap.empty) {
-      html += `<p>No accepted jobs yet.</p>`;
-    } else {
-      acceptedSnap.forEach((docSnap) => {
-        const data = docSnap.data();
-        const createdAt = formatTimestamp(data.createdAt);
+        const activeList = document.getElementById("accepted-list");
+        const historyList = document.getElementById("completed-list");
+        const toastEl = document.getElementById('liveToast');
+        const toastMsg = document.getElementById('toast-message');
+        const bsToast = new bootstrap.Toast(toastEl);
 
-        html += `
-          <div class="schedule-card">
-            <p><b>Client:</b> ${data.clientEmail}</p>
-            <p><b>Job:</b> ${data.jobRole}</p>
-            <p><b>Location:</b> ${data.location}</p>
-            <p><b>Created:</b> ${createdAt}</p>
-            <p><b>Status:</b> ${data.status}</p>
-            <button class="btn btn-complete" onclick="markCompleted('${docSnap.id}')">
-              Mark Completed
-            </button>
-          </div>
-        `;
-      });
-    }
+        function showToast(message, isError = false) {
+            toastMsg.textContent = message;
+            toastEl.className = `toast align-items-center text-white border-0 ${isError ? 'bg-danger' : 'bg-success'}`;
+            bsToast.show();
+        }
 
-    // === Completed Jobs Section ===
-    html += `<h3>Completed Works</h3>`;
-    if (doneSnap.empty) {
-      html += `<p>No completed jobs yet.</p>`;
-    } else {
-      doneSnap.forEach((docSnap) => {
-        const data = docSnap.data();
-        const createdAt = formatTimestamp(data.createdAt);
+        function formatTimestamp(ts) {
+            if (!ts) return "N/A";
+            try {
+                const date = ts.toDate ? ts.toDate() : new Date(ts.seconds * 1000);
+                return new Intl.DateTimeFormat('en-US', {
+                    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                }).format(date);
+            } catch (e) { return "Invalid Date"; }
+        }
 
-        html += `
-          <div class="schedule-card">
-            <p><b>Client:</b> ${data.clientEmail}</p>
-            <p><b>Job:</b> ${data.jobRole}</p>
-            <p><b>Location:</b> ${data.location}</p>
-            <p><b>Created:</b> ${createdAt}</p>
-            <p><b>Status:</b> ${data.status}</p>
-          </div>
-        `;
-      });
-    }
+        // --- Mark Completed Action ---
+        window.markCompleted = async function(bookingId, btnElement) {
+            const originalText = btnElement.innerHTML;
+            btnElement.disabled = true;
+            btnElement.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Updating...';
 
-    scheduleDiv.innerHTML = html;
-  }
+            try {
+                const bookingRef = doc(db, "bookings", bookingId);
+                // "workDone" status usually implies waiting for payment/client confirmation
+                await updateDoc(bookingRef, { status: "workDone" });
+                
+                showToast("Job marked as completed! Pending confirmation.");
+                loadSchedule(); // Refresh lists
+            } catch (error) {
+                console.error(error);
+                showToast("Error updating job status.", true);
+                btnElement.disabled = false;
+                btnElement.innerHTML = originalText;
+            }
+        };
 
-  // === Mark job as completed ===
-  async function markCompleted(bookingId) {
-    const bookingRef = doc(db, "bookings", bookingId);
-    await updateDoc(bookingRef, { status: "workDone" });
-    alert("Work marked as completed. Waiting for client confirmation.");
-    loadSchedule();
-  }
+        // --- Render Card Helper ---
+        function createCardHTML(data, id, isHistory, index) {
+            const date = formatTimestamp(data.createdAt);
+            const statusBadge = isHistory 
+                ? '<span class="badge bg-secondary"><i class="fa-solid fa-check-double me-1"></i>Finished</span>'
+                : '<span class="badge bg-primary"><i class="fa-regular fa-clock me-1"></i>Active</span>';
+            
+            const actionButton = !isHistory 
+                ? `<div class="mt-3 pt-3 border-top">
+                     <button class="btn btn-complete shadow-sm" onclick="markCompleted('${id}', this)">
+                        <i class="fa-solid fa-circle-check me-2"></i>Mark as Done
+                     </button>
+                   </div>` 
+                : '';
 
-  // === Expose function to global scope ===
-  window.markCompleted = markCompleted;
+            // Animation delay based on index
+            const delayClass = index < 5 ? `delay-${index}` : '';
 
-  // === Load schedule when user is authenticated ===
-  onAuthStateChanged(auth, () => {
-    loadSchedule();
-  });
-</script>
+            return `
+                <div class="col-md-6 col-lg-4 animate-up ${delayClass}">
+                    <div class="card schedule-card h-100 p-3 ${isHistory ? 'card-completed' : 'card-active'}">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-light rounded-circle p-2 me-2 text-primary">
+                                    <i class="fa-solid ${isHistory ? 'fa-clipboard-check' : 'fa-briefcase'} fa-lg"></i>
+                                </div>
+                                <h6 class="mb-0 fw-bold text-truncate" style="max-width:150px" title="${data.clientEmail}">
+                                    ${data.clientEmail}
+                                </h6>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        
+                        <div class="card-body p-0">
+                            <div class="row">
+                                <div class="col-12 mb-2">
+                                    <div class="card-label">Role</div>
+                                    <div class="card-value fs-5 text-primary">${data.jobRole || 'Service Request'}</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="card-label">Location</div>
+                                    <div class="card-value"><i class="fa-solid fa-location-dot me-1 text-muted"></i>${data.location}</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="card-label">Date</div>
+                                    <div class="card-value">${date}</div>
+                                </div>
+                            </div>
+                            ${actionButton}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
 
+        // --- Main Load Function ---
+        async function loadSchedule() {
+            const user = auth.currentUser;
+            const authStatus = document.getElementById("auth-status");
+            
+            if (!user) {
+                authStatus.textContent = "Not Logged In";
+                authStatus.className = "badge bg-danger";
+                const emptyHTML = `
+                    <div class="col-12 empty-state">
+                        <i class="fa-solid fa-lock"></i>
+                        <h5>Access Restricted</h5>
+                        <p>Please log in to view your schedule.</p>
+                    </div>`;
+                activeList.innerHTML = emptyHTML;
+                historyList.innerHTML = emptyHTML;
+                return;
+            }
 
+            authStatus.textContent = user.email;
+            authStatus.className = "badge bg-success";
 
+            // 1. Fetch Accepted (Active)
+            const acceptedQuery = query(
+                collection(db, "bookings"),
+                where("workerId", "==", user.uid),
+                where("status", "==", "accepted")
+            );
+
+            // 2. Fetch Completed/WorkDone (History)
+            const doneQuery = query(
+                collection(db, "bookings"),
+                where("workerId", "==", user.uid),
+                where("status", "in", ["workDone", "completed"])
+            );
+
+            try {
+                const [acceptedSnap, doneSnap] = await Promise.all([
+                    getDocs(acceptedQuery),
+                    getDocs(doneQuery)
+                ]);
+
+                // Render Accepted
+                if (acceptedSnap.empty) {
+                    activeList.innerHTML = `
+                        <div class="col-12 empty-state">
+                            <i class="fa-regular fa-calendar"></i>
+                            <h5>No Active Jobs</h5>
+                            <p>You have no upcoming jobs scheduled.</p>
+                        </div>`;
+                } else {
+                    let html = "";
+                    let idx = 1;
+                    acceptedSnap.forEach(doc => {
+                        html += createCardHTML(doc.data(), doc.id, false, idx++);
+                    });
+                    activeList.innerHTML = html;
+                }
+
+                // Render History
+                if (doneSnap.empty) {
+                    historyList.innerHTML = `
+                        <div class="col-12 empty-state">
+                            <i class="fa-solid fa-box-open"></i>
+                            <h5>No History Yet</h5>
+                            <p>Completed jobs will appear here.</p>
+                        </div>`;
+                } else {
+                    let html = "";
+                    let idx = 1;
+                    doneSnap.forEach(doc => {
+                        html += createCardHTML(doc.data(), doc.id, true, idx++);
+                    });
+                    historyList.innerHTML = html;
+                }
+
+            } catch (error) {
+                console.error("Error loading schedule:", error);
+                const errorHTML = `
+                    <div class="col-12 text-center text-danger py-5">
+                        <i class="fa-solid fa-triangle-exclamation fa-2x mb-3"></i>
+                        <p>Failed to load data. Check console for details.</p>
+                    </div>`;
+                activeList.innerHTML = errorHTML;
+                historyList.innerHTML = errorHTML;
+            }
+        }
+
+        // Initialize
+        onAuthStateChanged(auth, () => {
+            loadSchedule();
+        });
+
+    </script>
 </body>
 </html>

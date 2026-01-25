@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konnect – AI Worker Ranking</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        
+        /* Map Container */
+        #map {
+            height: 350px;
+            width: 100%;
+            border-radius: 0.375rem; /* Matches Bootstrap rounded */
+            z-index: 1;
+        }
+
+        /* Card Styling */
+        .worker-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .worker-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .ai-score-badge {
+            font-size: 0.9rem;
+            background: linear-gradient(45deg, #0d6efd, #0dcaf0);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+
+        .status-text {
+            font-size: 0.875rem;
+        }
+
+        /* Custom Scrollbar for results if needed */
+        .results-container {
+            min-height: 200px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="bi bi-people-fill me-2"></i>Konnect AI
+            </a>
+            <span class="navbar-text text-white-50">
+                Intelligent Worker Ranking
+            </span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row g-4">
+            
+            <!-- Left Column: Inputs & Map -->
+            <div class="col-lg-4">
+                
+                <!-- Job Details Card -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-tools me-2 text-primary"></i>Job Requirements
+                    </div>
+                    <div class="card-body">
+                        <label for="skillsInput" class="form-label text-muted small fw-bold">REQUIRED SKILLS</label>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text bg-light"><i class="bi bi-tags"></i></span>
+                            <input id="skillsInput" type="text" class="form-control" value="plumbing, repair" placeholder="e.g. plumbing, wiring">
+                        </div>
+                        <div class="form-text">Separate skills with commas.</div>
+                    </div>
+                </div>
+
+                <!-- Location Card -->
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-geo-alt-fill me-2 text-danger"></i>Location
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="p-3 border-bottom">
+                            <label class="form-label text-muted small fw-bold">SEARCH AREA</label>
+                            <div class="input-group mb-3">
+                                <input id="searchInput" type="text" class="form-control" placeholder="Search city or area...">
+                                <button class="btn btn-outline-primary" type="button" id="searchBtn">
+                                    <i class="bi bi-search"></i>
+                                </button>
+                            </div>
+                            <div id="status" class="status-text text-muted mb-0">
+                                <i class="bi bi-info-circle me-1"></i>No location selected.
+                            </div>
+                        </div>
+                        
+                        <!-- Map Wrapper -->
+                        <div class="p-2">
+                            <div id="map" class="border"></div>
+                            <div class="text-center mt-2">
+                                <small class="text-muted">Click map to pin exact location</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white p-3">
+                        <button id="findBestBtn" class="btn btn-primary w-100 py-2 fw-bold shadow-sm">
+                            <i class="bi bi-stars me-2"></i>Find Best Workers
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Results -->
+            <div class="col-lg-8">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="mb-0 fw-bold text-secondary">Results</h4>
+                    <span class="badge bg-secondary rounded-pill" id="resultCount">0 Found</span>
+                </div>
+                
+                <div id="results" class="results-container">
+                    <!-- Empty State -->
+                    <div class="text-center py-5 text-muted bg-white rounded shadow-sm border border-dashed">
+                        <i class="bi bi-search display-4 mb-3 d-block opacity-50"></i>
+                        <p class="mb-0">Enter skills and select a location to find workers.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="liveToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <strong class="me-auto" id="toastTitle">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                Action completed.
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script type="module">
+        // Import Firebase from CDN
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+        // --- Configuration ---
+        // 1. Try to use the environment variable (for preview)
+        // 2. Fallback to a placeholder (replace with your actual config for local use)
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : {
+                apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
+                authDomain: "konnect-7d7a3.firebaseapp.com",
+                databaseURL: "https://konnect-7d7a3-default-rtdb.europe-west1.firebasedatabase.app",
+                projectId: "konnect-7d7a3",
+                 storageBucket: "konnect-7d7a3.firebasestorage.app",
+               messagingSenderId: "179662401817",
+               appId: "1:179662401817:web:f3faf467f5a54232eb5588",
+                 measurementId: "G-QM9CCX099Z"
+              };
+
+        // Initialize Firebase
+        let db;
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            console.log("Firebase initialized.");
+        } catch (e) {
+            console.error("Firebase init error:", e);
+        }
+
+        const API_URL = "http://127.0.0.1:5000/rank-workers";
+
+        // DOM Elements
+        const findBtn = document.getElementById("findBestBtn");
+        const statusEl = document.getElementById("status");
+        const resultsEl = document.getElementById("results");
+        const searchBtn = document.getElementById("searchBtn");
+        const searchInput = document.getElementById("searchInput");
+        const resultCountBadge = document.getElementById("resultCount");
+        
+        // Toast
+        const toastEl = document.getElementById('liveToast');
+        const toast = new bootstrap.Toast(toastEl);
+
+        function showToast(title, msg, isError = false) {
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = msg;
+            document.querySelector('.toast-header').className = isError 
+                ? 'toast-header bg-danger text-white' 
+                : 'toast-header bg-success text-white';
+            toast.show();
+        }
+
+        let userLocation = null;
+        let marker = null;
+        let map;
+
+        // 1️⃣ INIT LEAFLET MAP
+        function initMap() {
+            // Default view (e.g., Kerala/India region based on your placeholder)
+            const defaultLatLng = [10.89, 76.57]; 
+
+            map = L.map("map").setView(defaultLatLng, 11);
+
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: "© OpenStreetMap"
+            }).addTo(map);
+
+            // Click on map to choose location
+            map.on("click", (e) => {
+                const { lat, lng } = e.latlng;
+                setUserLocation(lat, lng, "Map Click");
+            });
+            
+            // Fix map rendering issues inside flex/grid containers
+            setTimeout(() => { map.invalidateSize(); }, 200);
+        }
+
+        function setUserLocation(lat, lng, source = "Selected") {
+            if (!marker) {
+                marker = L.marker([lat, lng]).addTo(map);
+            } else {
+                marker.setLatLng([lat, lng]);
+            }
+            userLocation = { lat, lng };
+            
+            // Update UI status
+            statusEl.innerHTML = `
+                <span class="text-success fw-bold">
+                    <i class="bi bi-geo-alt-fill"></i> Location Set
+                </span> 
+                <span class="text-muted small">(${lat.toFixed(4)}, ${lng.toFixed(4)})</span>
+            `;
+            
+            // Pan map
+            map.panTo([lat, lng]);
+        }
+
+        initMap();
+
+        // 2️⃣ Location search using Nominatim
+        async function searchLocationByName(query) {
+            if (!query) {
+                showToast("Error", "Please enter a place name.", true);
+                return;
+            }
+
+            try {
+                searchBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+                
+                const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`;
+                
+                const res = await fetch(url, { headers: { "Accept-Language": "en" } });
+                const data = await res.json();
+
+                if (!data.length) {
+                    showToast("Not Found", "No results found for that location.", true);
+                    return;
+                }
+
+                const first = data[0];
+                const lat = parseFloat(first.lat);
+                const lng = parseFloat(first.lon);
+
+                map.setView([lat, lng], 14);
+                setUserLocation(lat, lng, "Search");
+
+            } catch (err) {
+                console.error(err);
+                showToast("Error", "Could not search location.", true);
+            } finally {
+                searchBtn.innerHTML = '<i class="bi bi-search"></i>';
+            }
+        }
+
+        searchBtn.addEventListener("click", () => {
+            searchLocationByName(searchInput.value.trim());
+        });
+        
+        searchInput.addEventListener("keypress", (e) => {
+            if(e.key === 'Enter') searchLocationByName(searchInput.value.trim());
+        });
+
+        // 3️⃣ Fetch workers from workerai
+        async function fetchWorkersFromFirebase() {
+            if (!db) {
+                console.error("Firestore not initialized.");
+                return []; 
+            }
+            
+            try {
+                const snap = await getDocs(collection(db, "workerai"));
+                const workers = [];
+
+                snap.forEach((doc) => {
+                    const data = doc.data();
+                    let skills = [];
+                    if (Array.isArray(data.skills)) {
+                        skills = data.skills;
+                    } else if (typeof data.skills === "string") {
+                        skills = data.skills.split(",").map((s) => s.trim());
+                    }
+
+                    let location = data.location || {};
+                    if ((!location.lat || !location.lng) && data.lat && data.lng) {
+                        location = { lat: data.lat, lng: data.lng };
+                    }
+
+                    workers.push({
+                        id: doc.id,
+                        name: data.name || "Unknown Worker",
+                        rating: data.rating || 0,
+                        skills: skills,
+                        completed_jobs: data.completed_jobs ?? data.completedJobs ?? 0,
+                        total_jobs: data.total_jobs ?? data.totalJobs ?? 0,
+                        recent_review: data.recent_review ?? data.reviews ?? data.rating ?? 0,
+                        location: location
+                    });
+                });
+                return workers;
+            } catch (e) {
+                console.error("Firebase fetch error:", e);
+                throw e; 
+            }
+        }
+
+        // 4️⃣ Call Python AI API
+        async function rankWorkersWithAI(workers, jobSkills, userLocation) {
+            const res = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ workers, jobSkills, userLocation })
+            });
+
+            if (!res.ok) {
+                throw new Error("AI server error: " + res.status);
+            }
+            return await res.json();
+        }
+
+        // 5️⃣ Show workers
+        function displayWorkers(list) {
+            resultsEl.innerHTML = "";
+            resultCountBadge.textContent = `${list.length} Found`;
+
+            if (!list.length) {
+                resultsEl.innerHTML = `
+                    <div class="alert alert-warning text-center">
+                        No workers found matching these skills in your area.
+                    </div>`;
+                return;
+            }
+
+            list.forEach((w) => {
+                const skillsBadges = (Array.isArray(w.skills) ? w.skills : [])
+                    .map(s => `<span class="badge bg-light text-dark border me-1">${s}</span>`)
+                    .join("");
+
+                const successRate = w.total_jobs > 0 
+                    ? Math.round((w.completed_jobs / w.total_jobs) * 100) 
+                    : 0;
+
+                const card = document.createElement("div");
+                card.className = "card worker-card mb-3";
+                
+                card.innerHTML = `
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h5 class="card-title fw-bold mb-1">
+                                    <i class="bi bi-person-circle text-secondary me-2"></i>${w.name}
+                                </h5>
+                                <div class="mb-2">
+                                    ${renderStars(w.rating)} 
+                                    <span class="text-muted small">(${w.rating})</span>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="ai-score-badge shadow-sm">
+                                    <i class="bi bi-lightning-fill"></i> Score: ${w.aiScore ? w.aiScore.toFixed(1) : 'N/A'}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-7">
+                                <small class="text-muted fw-bold d-block mb-1">SKILLS</small>
+                                <div class="mb-2">${skillsBadges || '<span class="text-muted">No skills listed</span>'}</div>
+                            </div>
+                            <div class="col-md-5">
+                                <small class="text-muted fw-bold d-block mb-1">PERFORMANCE</small>
+                                <div class="d-flex align-items-center">
+                                    <div class="progress flex-grow-1" style="height: 6px;">
+                                        <div class="progress-bar bg-success" role="progressbar" style="width: ${successRate}%"></div>
+                                    </div>
+                                    <span class="ms-2 small text-dark fw-bold">${w.completed_jobs}/${w.total_jobs} Jobs</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-3 pt-2 border-top d-flex justify-content-end">
+                            <button class="btn btn-sm btn-outline-primary me-2">View Profile</button>
+                            <button class="btn btn-sm btn-success">Hire Now</button>
+                        </div>
+                    </div>
+                `;
+                resultsEl.appendChild(card);
+            });
+        }
+
+        function renderStars(rating) {
+            let stars = '';
+            for (let i = 1; i <= 5; i++) {
+                if (i <= rating) stars += '<i class="bi bi-star-fill text-warning"></i>';
+                else if (i - 0.5 <= rating) stars += '<i class="bi bi-star-half text-warning"></i>';
+                else stars += '<i class="bi bi-star text-muted opacity-25"></i>';
+            }
+            return stars;
+        }
+
+        // 6️⃣ Button – run full AI pipeline
+        findBtn.addEventListener("click", async () => {
+            try {
+                findBtn.disabled = true;
+                findBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Finding...';
+
+                const skillsText = document.getElementById("skillsInput").value || "";
+                const jobSkills = skillsText.split(",").map((s) => s.trim()).filter(Boolean);
+
+                if (!jobSkills.length) {
+                    showToast("Warning", "Please enter at least one skill.", true);
+                    resetBtn();
+                    return;
+                }
+
+                if (!userLocation) {
+                    showToast("Warning", "Please search or click on map to set location.", true);
+                    resetBtn();
+                    return;
+                }
+
+                // Fetch
+                let workers = await fetchWorkersFromFirebase();
+
+                if (!workers.length) {
+                    displayWorkers([]);
+                    showToast("Info", "No proffesional workers found in your location.", true);
+                    resetBtn();
+                    return;
+                }
+
+                // Rank
+                const rankedWorkers = await rankWorkersWithAI(workers, jobSkills, userLocation);
+                displayWorkers(rankedWorkers);
+                showToast("Success", "Worker search completed!");
+
+            } catch (err) {
+                console.error(err);
+                showToast("Error", err.message, true);
+            } finally {
+                resetBtn();
+            }
+        });
+
+        function resetBtn() {
+            findBtn.disabled = false;
+            findBtn.innerHTML = '<i class="bi bi-stars me-2"></i>Find Best Workers';
+        }
+    </script>
+</body>
+</html>

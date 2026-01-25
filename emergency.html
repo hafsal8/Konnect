@@ -1,113 +1,275 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Emergency Help – Konnect</title>
-  <style>
-    body {
-      background: #f5f7fa;
-      font-family: Arial;
-      padding: 30px;
-      text-align: center;
-    }
-    .container {
-      background: white;
-      width: 450px;
-      margin: auto;
-      padding: 25px;
-      border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-    }
-    select, button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 15px;
-      font-size: 16px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-    }
-    button {
-      background: #ff4747;
-      color: white;
-      border: none;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button:hover {
-      background: #d93232;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚨 Emergency Help – Konnect</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --emergency-red: #dc3545;
+            --emergency-dark: #a71d2a;
+        }
+
+        body {
+            background-color: #fff5f5;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .emergency-container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .emergency-card {
+            background: white;
+            border: none;
+            border-radius: 1.5rem;
+            box-shadow: 0 15px 35px rgba(220, 53, 69, 0.15);
+            padding: 2.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .emergency-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, var(--emergency-red), #ffc107);
+        }
+
+        .header-icon {
+            width: 70px;
+            height: 70px;
+            background: #fff5f5;
+            color: var(--emergency-red);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            animation: pulse-red 2s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 15px rgba(220, 53, 69, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 0.75rem;
+        }
+
+        .form-select {
+            padding: 0.8rem 1rem;
+            border-radius: 0.75rem;
+            border: 2px solid #eee;
+            font-size: 1.1rem;
+            transition: all 0.2s;
+        }
+
+        .form-select:focus {
+            border-color: var(--emergency-red);
+            box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.1);
+        }
+
+        .btn-emergency {
+            background: var(--emergency-red);
+            border: none;
+            color: white;
+            padding: 1.2rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            font-size: 1.2rem;
+            width: 100%;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 8px 20px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn-emergency:hover:not(:disabled) {
+            background: var(--emergency-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(220, 53, 69, 0.4);
+        }
+
+        .btn-emergency:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        #msg {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            font-weight: 500;
+            display: none;
+        }
+
+        .loader {
+            width: 24px;
+            height: 24px;
+            border: 3px solid #FFF;
+            border-bottom-color: transparent;
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
 </head>
 <body>
 
-<div class="container">
-  <h2>🚨 Emergency Help</h2>
-  <p>Choose the emergency type below:</p>
+    <div class="emergency-container">
+        <div class="emergency-card">
+            <div class="header-icon">
+                <i data-lucide="siren" size="40"></i>
+            </div>
+            
+            <h2 class="text-center fw-bold mb-2">Emergency Help</h2>
+            <p class="text-center text-muted mb-4">Immediate assistance for urgent issues.</p>
 
-  <select id="emType">
-    <option value="Electrician">⚡ Electricity Issue</option>
-    <option value="Plumber">🚰 Water Leakage</option>
-    <option value="fuel delivery">🔒 fuel delivery</option>
-    <option value="AC Technician">❄ AC/Fridge Emergency</option>
-  </select>
+            <div class="mb-4">
+                <label for="emType" class="form-label">Type of Emergency</label>
+                <select id="emType" class="form-select">
+                    <option value="Electrician">⚡ Electricity Issue</option>
+                    <option value="Plumber">🚰 Water Leakage</option>
+                    <option value="fuel delivery">⛽ Fuel Delivery</option>
+                    <option value="AC Technician">❄️ AC/Fridge Emergency</option>
+                    <option value="Medical">🚑 Medical Assistance</option>
+                </select>
+            </div>
 
-  <button id="sendBtn">Request Help Now 🚑</button>
+            <button id="sendBtn" class="btn-emergency">
+                <i data-lucide="flame-kindling"></i>
+                <span>Request Help Now</span>
+            </button>
 
-  <p id="msg"></p>
-</div>
+            <div id="msg"></div>
+            
+            <p class="text-center mt-4 small text-muted">
+                Your current location will be shared with the responder.
+            </p>
+        </div>
+    </div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getFirestore, addDoc, collection, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    <!-- Firebase Scripts -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { getFirestore, addDoc, collection, doc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
-    authDomain: "konnect-7d7a3.firebaseapp.com",
-    projectId: "konnect-7d7a3",
-    storageBucket: "konnect-7d7a3.appspot.com",
-    messagingSenderId: "179662401817",
-    appId: "1:179662401817:web:f3faf467f5a54232eb5588"
-  };
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
+            authDomain: "konnect-7d7a3.firebaseapp.com",
+            projectId: "konnect-7d7a3",
+            storageBucket: "konnect-7d7a3.appspot.com",
+            messagingSenderId: "179662401817",
+            appId: "1:179662401817:web:f3faf467f5a54232eb5588"
+        };
 
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const auth = getAuth(app);
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
 
-  document.getElementById("sendBtn").onclick = async function () {
-    const emergencyType = document.getElementById("emType").value;
+        // Initialize Icons
+        lucide.createIcons();
 
-    onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        alert("Please login first!");
-        return;
-      }
+        const sendBtn = document.getElementById("sendBtn");
+        const msgBox = document.getElementById("msg");
 
-      const clientId = user.uid;
+        const updateUI = (text, type) => {
+            msgBox.style.display = 'block';
+            msgBox.className = type === 'success' ? 'alert alert-success' : 'alert alert-danger';
+            msgBox.innerHTML = text;
+        };
 
-      // ✅ Fetch location from Firestore
-      const clientRef = doc(db, "clients", clientId);
-      const clientSnap = await getDoc(clientRef);
+        // Handle the Click Event
+        sendBtn.onclick = async function () {
+            const emergencyType = document.getElementById("emType").value;
+            const originalContent = sendBtn.innerHTML;
 
-      let location = "Unknown";
-      if (clientSnap.exists()) {
-        location = clientSnap.data().location || "Unknown";
-      }
+            // Start Loading State
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = `<span class="loader"></span> <span>Sending Request...</span>`;
+            msgBox.style.display = 'none';
 
-      // ✅ Store emergency request
-      await addDoc(collection(db, "emergency_requests"), {
-        clientId,
-        emergencyType,
-        location,
-        createdAt: new Date(),
-        status: "pending",
-        assignedWorkerId: ""
-      });
+            // Wait for Auth
+            const user = auth.currentUser;
+            if (!user) {
+                updateUI("<strong>Error:</strong> Please sign in to request help.", "danger");
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = originalContent;
+                return;
+            }
 
-      document.getElementById("msg").innerHTML =
-        "<b style='color:green;'>Emergency request sent! A worker will respond soon.</b>";
-    });
-  };
-</script>
+            try {
+                const clientId = user.uid;
 
+                // 1. Fetch location from Firestore
+                const clientRef = doc(db, "clients", clientId);
+                const clientSnap = await getDoc(clientRef);
+
+                let location = "Unknown";
+                if (clientSnap.exists()) {
+                    location = clientSnap.data().location || "Unknown";
+                }
+
+                // 2. Store emergency request
+                await addDoc(collection(db, "emergency_requests"), {
+                    clientId,
+                    clientEmail: user.email || 'Anonymous',
+                    emergencyType,
+                    location,
+                    createdAt: serverTimestamp(),
+                    status: "pending",
+                    assignedWorkerId: ""
+                });
+
+                updateUI("<strong>Success!</strong> Emergency request sent. A worker is being notified.", "success");
+            } catch (err) {
+                console.error(err);
+                updateUI("<strong>Failed:</strong> Could not send request. Please try again.", "danger");
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = originalContent;
+                lucide.createIcons(); // Re-render icons inside button
+            }
+        };
+
+        // Handle Auth State
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                // Try anonymous sign-in if no user is found, so we can at least interact
+                signInAnonymously(auth).catch(e => console.error("Anonymous auth failed", e));
+            }
+        });
+    </script>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

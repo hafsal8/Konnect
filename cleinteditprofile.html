@@ -149,7 +149,9 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, doc, getDoc, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { 
+  getFirestore, doc, getDoc, updateDoc, setDoc, GeoPoint 
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -166,11 +168,12 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 let map, marker;
-let selectedLocation = "";  // store as string
+let selectedLocation = "";
+let selectedLat = null;
+let selectedLng = null;
 
 // ---------- SETUP MAP ----------
-const defaultPos = [10.8505, 76.2711]; // Kerala default
-
+const defaultPos = [10.8505, 76.2711]; // Kerala
 map = L.map("mapEdit").setView(defaultPos, 9);
 
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -179,16 +182,22 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 
 marker = L.marker(defaultPos, { draggable: true }).addTo(map);
 
-// When marker dragged, reverse geocode to human-readable string
+// Marker drag event
 marker.on("dragend", async () => {
   const pos = marker.getLatLng();
+
+  selectedLat = pos.lat;
+  selectedLng = pos.lng;
+
   const url = `https://nominatim.openstreetmap.org/reverse?lat=${pos.lat}&lon=${pos.lng}&format=json`;
 
   try {
     const res = await fetch(url);
     const data = await res.json();
+
     selectedLocation = data.display_name || `${pos.lat}, ${pos.lng}`;
     document.getElementById("location").value = selectedLocation;
+
   } catch (e) {
     console.error(e);
     selectedLocation = `${pos.lat}, ${pos.lng}`;
@@ -206,15 +215,19 @@ const search = new window.GeoSearch.GeoSearchControl({
 });
 map.addControl(search);
 
-// When location chosen from search
+// When selecting search result
 map.on("geosearch/showlocation", (e) => {
-  map.setView([e.location.y, e.location.x], 15);
-  marker.setLatLng([e.location.y, e.location.x]);
+  selectedLat = e.location.y;
+  selectedLng = e.location.x;
+
+  map.setView([selectedLat, selectedLng], 15);
+  marker.setLatLng([selectedLat, selectedLng]);
+
   selectedLocation = e.location.label;
   document.getElementById("location").value = selectedLocation;
 });
 
-// ---------- LOAD EXISTING CLIENT DATA ----------
+// ---------- LOAD EXISTING DATA ----------
 let currentUser = null;
 
 onAuthStateChanged(auth, async (user) => {
@@ -225,8 +238,7 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   currentUser = user;
-
-  document.getElementById("email").value = user.email || "";
+  document.getElementById("email").value = user.email;
 
   const ref = doc(db, "clients", user.uid);
   const snap = await getDoc(ref);
@@ -234,12 +246,18 @@ onAuthStateChanged(auth, async (user) => {
   if (snap.exists()) {
     const c = snap.data();
 
-    document.getElementById("name").value     = c.name || "";
-    document.getElementById("phone").value    = c.phone || "";
+    document.getElementById("name").value = c.name || "";
+    document.getElementById("phone").value = c.phone || "";
     document.getElementById("location").value = c.location || "";
 
-    // If location exists, you *could* try centering map using geocoding
-    // but to keep it simple we leave map at default and only show string.
+    // Load geopoint → set marker
+    if (c.locationGeo) {
+      selectedLat = c.locationGeo.latitude;
+      selectedLng = c.locationGeo.longitude;
+
+      marker.setLatLng([selectedLat, selectedLng]);
+      map.setView([selectedLat, selectedLng], 13);
+    }
   }
 });
 
@@ -249,11 +267,11 @@ document.getElementById("profileForm").addEventListener("submit", async (e) => {
 
   if (!currentUser) return;
 
-  const name      = document.getElementById("name").value.trim();
-  const phone     = document.getElementById("phone").value.trim();
-  const locInput  = document.getElementById("location").value.trim();
+  const name     = document.getElementById("name").value.trim();
+  const phone    = document.getElementById("phone").value.trim();
+  const locInput = document.getElementById("location").value.trim();
 
-  const saveLocationString = selectedLocation || locInput || "";
+  const finalLocation = selectedLocation || locInput;
 
   const ref = doc(db, "clients", currentUser.uid);
   const snap = await getDoc(ref);
@@ -261,8 +279,9 @@ document.getElementById("profileForm").addEventListener("submit", async (e) => {
   const dataToSave = {
     name,
     phone,
-    location: saveLocationString,
-    email: currentUser.email
+    location: finalLocation,
+    email: currentUser.email,
+    locationGeo: (selectedLat && selectedLng) ? new GeoPoint(selectedLat, selectedLng) : null
   };
 
   try {
@@ -278,6 +297,7 @@ document.getElementById("profileForm").addEventListener("submit", async (e) => {
   }
 });
 </script>
+
 
 </body>
 </html>

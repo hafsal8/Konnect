@@ -1,377 +1,368 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>My Bookings - Konnect</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f4f6f9;
-      padding: 20px;
-    }
-    h1 {
-      text-align: center;
-      color: #2c3e50;
-    }
-    #clientBookings {
-      max-width: 800px;
-      margin: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-    }
-    .card {
-      background: #fff;
-      border-radius: 10px;
-      padding: 15px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-      transition: transform 0.2s ease;
-    }
-    .card:hover {
-      transform: translateY(-3px);
-    }
-    .card p {
-      margin: 6px 0;
-    }
-    .status {
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-weight: bold;
-      display: inline-block;
-    }
-    .pending { background: #ffeeba; color: #856404; }
-    .accepted { background: #c3e6cb; color: #155724; }
-    .rejected { background: #f5c6cb; color: #721c24; }
-    .empty {
-      text-align: center;
-      color: #7f8c8d;
-      font-size: 16px;
-      margin-top: 20px;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings - Konnect</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary-blue: #0d6efd;
+            --bg-light: #f8f9fa;
+        }
 
-  /* Popup Background */
-#ratingPopup {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0,0,0,0.6);
-  display: none;
-  justify-content: center;
-  align-items: center;
-}
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #333;
+            min-height: 100vh;
+        }
 
-/* Popup Box */
-.popup-box {
-  background: #fff;
-  width: 320px;
-  padding: 20px;
-  border-radius: 12px;
-  text-align: center;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-}
+        /* Header Styling */
+        .bookings-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);
+            padding: 3rem 1rem;
+            color: white;
+            border-radius: 0 0 2rem 2rem;
+            margin-bottom: 2rem;
+        }
 
-/* Star Rating */
-.stars span {
-  font-size: 30px;
-  cursor: pointer;
-  color: #ccc;
-}
+        /* Card Styling */
+        .booking-card {
+            background: white;
+            border: none;
+            border-radius: 1rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
 
-.stars span.active {
-  color: gold;
-}
+        .booking-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
 
-/* Submit Btn */
-#submitRating {
-  padding: 8px 14px;
-  background: #27ae60;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  margin-top: 10px;
-  cursor: pointer;
-}
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 0.4em 0.8em;
+            border-radius: 50rem;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
 
-/* Popup Background */
-.popup {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0,0,0,0.5);
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-}
+        .worker-avatar {
+            width: 45px;
+            height: 45px;
+            background: #e9ecef;
+            color: var(--primary-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-/* Popup Box */
-.popup-content {
-  background: #fff;
-  padding: 25px 30px;
-  border-radius: 12px;
-  width: 350px;
-  text-align: center;
-  box-shadow: 0 5px 20px rgba(0,0,0,0.2);
-  animation: popupShow 0.25s ease-out;
-}
+        /* Rating Stars */
+        .star-rating {
+            font-size: 2rem;
+            color: #dee2e6;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .star-rating.active, .star-rating:hover, .star-rating:hover ~ .star-rating {
+            color: #ffc107;
+        }
 
-/* Smooth Popup Animation */
-@keyframes popupShow {
-  from { transform: scale(0.8); opacity: 0; }
-  to   { transform: scale(1); opacity: 1; }
-}
+        /* Notification Box */
+        #notification-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+        }
 
-/* Rating Stars */
-.stars {
-  margin: 10px 0 15px 0;
-}
-
-.stars span {
-  font-size: 28px;
-  cursor: pointer;
-  color: #ccc;
-  margin: 3px;
-  transition: 0.2s;
-}
-
-.stars span.active,
-.stars span:hover,
-.stars span:hover ~ span {
-  color: #f1c40f;
-}
-
-/* Review Box */
-#reviewText {
-  width: 100%;
-  padding: 10px;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  margin: 10px 0 15px;
-  font-size: 14px;
-  resize: none;
-  outline: none;
-}
-
-/* Submit Button */
-.rating-btn {
-  width: 100%;
-  background: #27ae60;
-  padding: 10px;
-  color: white;
-  font-size: 16px;
-  border-radius: 8px;
-  border: none;
-  cursor: pointer;
-  transition: 0.2s;
-}
-
-.rating-btn:hover {
-  background: #219150;
-}
-
-
-  </style>
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 5px solid #FFF;
+            border-bottom-color: var(--primary-blue);
+            border-radius: 50%;
+            display: inline-block;
+            animation: rotation 1s linear infinite;
+        }
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
 </head>
 <body>
-  <h1>📌 My Bookings</h1>
-  <div id="clientBookings"><p class="empty">Loading...</p></div>
-<!-- Rating Popup -->
-<div id="ratingPopup" class="popup">
-  <div class="popup-content">
 
-    <h3>Rate Worker</h3>
+    <div id="notification-box"></div>
 
-    <div class="stars">
-      <span data-val="1">★</span>
-      <span data-val="2">★</span>
-      <span data-val="3">★</span>
-      <span data-val="4">★</span>
-      <span data-val="5">★</span>
+    <!-- Header -->
+    <header class="bookings-header text-center">
+        <div class="container">
+            <h1 class="display-6 fw-bold mb-2">My Bookings</h1>
+            <p class="opacity-75">Track your service requests and provide feedback</p>
+        </div>
+    </header>
+
+    <!-- Content -->
+    <main class="container mb-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div id="clientBookings" class="d-flex flex-column">
+                    <div class="text-center py-5">
+                        <span class="loader"></span>
+                        <p class="mt-3 text-muted">Syncing your bookings...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Rating Modal -->
+    <div class="modal fade" id="ratingModal" tabindex="-1" aria-labelledby="ratingModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="ratingModalLabel">Rate Worker</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <p class="text-muted mb-3">How was your experience with the service?</p>
+                    <div class="stars d-flex justify-content-center mb-4 gap-1">
+                        <span class="star-rating" data-val="1"><i data-lucide="star"></i></span>
+                        <span class="star-rating" data-val="2"><i data-lucide="star"></i></span>
+                        <span class="star-rating" data-val="3"><i data-lucide="star"></i></span>
+                        <span class="star-rating" data-val="4"><i data-lucide="star"></i></span>
+                        <span class="star-rating" data-val="5"><i data-lucide="star"></i></span>
+                    </div>
+                    <textarea id="reviewText" class="form-control mb-3" rows="3" placeholder="Tell us more about the service..."></textarea>
+                    <button id="submitRating" class="btn btn-success w-100 py-2 fw-bold rounded-3">Submit Feedback</button>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <textarea id="reviewText" placeholder="Write your review..." rows="3"></textarea>
+    <!-- Firebase Scripts -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { 
+            getFirestore, collection, query, where, getDocs, 
+            doc, updateDoc, getDoc, setDoc, serverTimestamp, onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 
-    <button id="submitRating" class="rating-btn">Submit Rating</button>
-  </div>
-</div>
+        // Global environment variables
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
+            authDomain: "konnect-7d7a3.firebaseapp.com",
+            projectId: "konnect-7d7a3",
+            storageBucket: "konnect-7d7a3.appspot.com",
+            messagingSenderId: "179662401817",
+            appId: "1:179662401817:web:f3faf467f5a54232eb5588"
+        };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
 
- <script type="module">
+        // UI Logic
+        lucide.createIcons();
+        const bookingsDiv = document.getElementById("clientBookings");
+        const ratingModal = new bootstrap.Modal(document.getElementById('ratingModal'));
+        
+        let selectedRating = 0;
+        let currentBookingId = "";
+        let currentWorkerId = "";
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { 
-  getFirestore, collection, query, where, getDocs, 
-  doc, updateDoc, getDoc, setDoc 
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+        const showToast = (message, type = 'primary') => {
+            const box = document.getElementById('notification-box');
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type} alert-dismissible fade show shadow border-0`;
+            toast.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+            box.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 5000);
+        };
 
-/* ----------------- FIREBASE CONFIG ----------------- */
-const firebaseConfig = {
-  apiKey: "AIzaSyCzK5umphNqLVacI8IpqLuA_1mpi0fUofU",
-  authDomain: "konnect-7d7a3.firebaseapp.com",
-  projectId: "konnect-7d7a3",
-  storageBucket: "konnect-7d7a3.firebasestorage.app",
-  messagingSenderId: "179662401817",
-  appId: "1:179662401817:web:f3faf467f5a54232eb5588"
-};
+        // Rating Interaction
+        document.querySelectorAll(".star-rating").forEach(star => {
+            star.addEventListener("click", () => {
+                selectedRating = parseInt(star.dataset.val);
+                document.querySelectorAll(".star-rating").forEach((s, i) => {
+                    s.classList.toggle("active", i < selectedRating);
+                    s.querySelector('svg').setAttribute('fill', i < selectedRating ? 'currentColor' : 'none');
+                });
+            });
+        });
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = getAuth(app);
+        window.openRatingPopup = function (bookingId, workerId) {
+            currentBookingId = bookingId;
+            currentWorkerId = workerId;
+            selectedRating = 0;
+            document.getElementById("reviewText").value = "";
+            document.querySelectorAll(".star-rating").forEach(s => {
+                s.classList.remove("active");
+                s.querySelector('svg').setAttribute('fill', 'none');
+            });
+            ratingModal.show();
+        };
 
-const bookingsDiv = document.getElementById("clientBookings");
+        document.getElementById("submitRating").addEventListener("click", async () => {
+            if (selectedRating === 0) {
+                showToast("Please select a star rating", "warning");
+                return;
+            }
 
-/* ----------------- RATING GLOBAL VALUES ----------------- */
-let selectedRating = 0;
-let currentBookingId = "";
-let currentWorkerId = "";
+            const reviewText = document.getElementById("reviewText").value;
+            const btn = document.getElementById("submitRating");
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Submitting...`;
 
+            try {
+                // Using standard paths provided by user but ensuring persistence logic
+                const bookingRef = doc(db, "bookings", currentBookingId);
+                const workerRef = doc(db, "workers", currentWorkerId);
 
-/* ----------------- OPEN RATING POPUP ----------------- */
-window.openRatingPopup = function (bookingId, workerId) {
-  currentBookingId = bookingId;
-  currentWorkerId = workerId;
-  selectedRating = 0;
+                await updateDoc(bookingRef, {
+                    rating: selectedRating,
+                    review: reviewText,
+                    status: 'rated'
+                });
 
-  document.querySelectorAll(".stars span").forEach(s => s.classList.remove("active"));
-  document.getElementById("ratingPopup").style.display = "flex";
-};
+                // Global Ratings Log
+                await setDoc(doc(db, "ratings", currentBookingId), {
+                    workerId: currentWorkerId,
+                    bookingId: currentBookingId,
+                    rating: selectedRating,
+                    review: reviewText,
+                    clientId: auth.currentUser.uid,
+                    createdAt: serverTimestamp()
+                });
 
+                // Update Worker Average
+                const workerSnap = await getDoc(workerRef);
+                let ratingSum = workerSnap.data()?.ratingSum || 0;
+                let ratingCount = workerSnap.data()?.ratingCount || 0;
 
-/* ----------------- STAR CLICK ----------------- */
-document.querySelectorAll(".stars span").forEach(star => {
-  star.addEventListener("click", () => {
-    selectedRating = parseInt(star.dataset.val);
+                ratingSum += selectedRating;
+                ratingCount++;
 
-    document.querySelectorAll(".stars span").forEach(s => s.classList.remove("active"));
-    for (let i = 0; i < selectedRating; i++) {
-      document.querySelectorAll(".stars span")[i].classList.add("active");
-    }
-  });
-});
+                await updateDoc(workerRef, {
+                    ratingSum,
+                    ratingCount,
+                    avgRating: (ratingSum / ratingCount).toFixed(1)
+                });
 
+                showToast("Thank you for your feedback!", "success");
+                ratingModal.hide();
+                loadClientBookings(auth.currentUser);
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to submit rating", "danger");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "Submit Rating";
+            }
+        });
 
-/* ----------------- SUBMIT RATING ----------------- */
-document.getElementById("submitRating").addEventListener("click", async () => {
-  if (selectedRating === 0) {
-    alert("Please select a rating!");
-    return;
-  }
+        window.updateStatus = async function (bookingId, newStatus) {
+            try {
+                await updateDoc(doc(db, "bookings", bookingId), { status: newStatus });
+                showToast("Booking status updated", "info");
+                loadClientBookings(auth.currentUser);
+            } catch (e) {
+                showToast("Update failed", "danger");
+            }
+        };
 
-  const reviewText = document.getElementById("reviewText").value;
+        async function loadClientBookings(user) {
+            if (!user) return;
 
-  /* 1️⃣ Save rating in booking */
-  await updateDoc(doc(db, "bookings", currentBookingId), {
-    rating: selectedRating,
-    review: reviewText
-  });
+            try {
+                const q = query(collection(db, "bookings"), where("clientId", "==", user.uid));
+                const snapshot = await getDocs(q);
 
-  /* 2️⃣ Save rating + review in workers/{id}/ratings/{bookingId} */
-  await setDoc(doc(db, "workers", currentWorkerId, "ratings", currentBookingId), {
-    bookingId: currentBookingId,
-    rating: selectedRating,
-    review: reviewText,
-    createdAt: new Date()
-  });
+                let html = "";
+                
+                if (snapshot.empty) {
+                    bookingsDiv.innerHTML = `
+                        <div class="text-center py-5">
+                            <div class="mb-3 text-muted opacity-25"><i data-lucide="clipboard-list" size="64"></i></div>
+                            <h4 class="text-muted">No bookings found</h4>
+                            <p class="text-muted">Requests you make will appear here.</p>
+                        </div>`;
+                    lucide.createIcons();
+                    return;
+                }
 
-  /* 3️⃣ Save in global ratings collection */
-  await setDoc(doc(db, "ratings", currentBookingId), {
-    workerId: currentWorkerId,
-    bookingId: currentBookingId,
-    rating: selectedRating,
-    review: reviewText,
-    clientId: auth.currentUser.uid,
-    createdAt: new Date()
-  });
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    let actionBtn = "";
+                    let badgeClass = "bg-secondary";
 
-  /* 4️⃣ Update worker summary rating */
-  const workerRef = doc(db, "workers", currentWorkerId);
-  const workerSnap = await getDoc(workerRef);
+                    // Define Status UI
+                    switch(data.status) {
+                        case 'pending': badgeClass = "bg-warning-subtle text-warning-emphasis"; break;
+                        case 'accepted': badgeClass = "bg-info-subtle text-info-emphasis"; break;
+                        case 'workDone': 
+                            badgeClass = "bg-primary-subtle text-primary-emphasis";
+                            actionBtn = `<button class="btn btn-primary btn-sm w-100 mt-2 fw-bold" onclick="updateStatus('${docSnap.id}','completed')">Confirm Completion</button>`;
+                            break;
+                        case 'completed': 
+                            badgeClass = "bg-success-subtle text-success-emphasis";
+                            actionBtn = `<button class="btn btn-outline-success btn-sm w-100 mt-2 fw-bold" onclick="openRatingPopup('${docSnap.id}','${data.workerId}')">Rate Service</button>`;
+                            break;
+                        case 'rated':
+                            badgeClass = "bg-success text-white";
+                            actionBtn = `<div class="text-center text-muted small mt-2">Feedback provided <i data-lucide="check-circle" size="12"></i></div>`;
+                            break;
+                    }
 
-  let ratingSum = workerSnap.data()?.ratingSum || 0;
-  let ratingCount = workerSnap.data()?.ratingCount || 0;
+                    html += `
+                        <div class="booking-card p-3">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="worker-avatar me-3"><i data-lucide="user"></i></div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-0 fw-bold">${data.workerName}</h6>
+                                    <p class="text-muted small mb-0">${data.jobRole}</p>
+                                </div>
+                                <span class="status-badge badge ${badgeClass}">${data.status}</span>
+                            </div>
+                            <div class="row g-2 border-top pt-3">
+                                <div class="col-6 small text-muted">
+                                    <i data-lucide="map-pin" size="14" class="me-1"></i> ${data.location}
+                                </div>
+                                <div class="col-12 mt-3">
+                                    ${actionBtn || '<div class="text-center text-muted small py-2">Waiting for worker update...</div>'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
 
-  ratingSum += selectedRating;
-  ratingCount++;
+                bookingsDiv.innerHTML = html;
+                lucide.createIcons();
+            } catch (err) {
+                console.error(err);
+                bookingsDiv.innerHTML = `<div class="alert alert-danger">Error loading bookings.</div>`;
+            }
+        }
 
-  await updateDoc(workerRef, {
-    ratingSum,
-    ratingCount,
-    avgRating: ratingSum / ratingCount
-  });
+        onAuthStateChanged(auth, (user) => {
+            if (user) loadClientBookings(user);
+            else {
+                signInAnonymously(auth).catch(e => {
+                    bookingsDiv.innerHTML = `<div class="alert alert-warning">Please log in to view your bookings.</div>`;
+                });
+            }
+        });
 
-  alert("Thanks for your feedback!");
-
-  document.getElementById("reviewText").value = "";
-  document.getElementById("ratingPopup").style.display = "none";
-
-  loadClientBookings(auth.currentUser);
-});
-
-
-
-/* ----------------- UPDATE STATUS ----------------- */
-window.updateStatus = async function (bookingId, newStatus) {
-  await updateDoc(doc(db, "bookings", bookingId), { status: newStatus });
-  loadClientBookings(auth.currentUser);
-};
-
-
-/* ----------------- LOAD CLIENT BOOKINGS ----------------- */
-async function loadClientBookings(user) {
-  const q = query(collection(db, "bookings"), where("clientId", "==", user.uid));
-  const snapshot = await getDocs(q);
-
-  let html = "";
-
-  snapshot.forEach(docSnap => {
-    const data = docSnap.data();
-
-    let actionBtn = "";
-
-    if (data.status === "workDone") {
-      actionBtn = `
-        <button onclick="updateStatus('${docSnap.id}','completed')">
-          Confirm Completion ✅
-        </button>`;
-    } 
-    else if (data.status === "completed") {
-      actionBtn = `
-        <button onclick="openRatingPopup('${docSnap.id}','${data.workerId}')">
-          Rate Worker ⭐
-        </button>`;
-    } 
-    else {
-      actionBtn = `<button disabled>Waiting for worker...</button>`;
-    }
-
-    html += `
-      <div class="card">
-        <p><b>Worker:</b> ${data.workerName}</p>
-        <p><b>Job:</b> ${data.jobRole}</p>
-        <p><b>Location:</b> ${data.location}</p>
-        <p><b>Status:</b> ${data.status}</p>
-        ${actionBtn}
-      </div>
-    `;
-  });
-
-  bookingsDiv.innerHTML = html || "<p>No bookings yet</p>";
-}
-
-
-/* ----------------- FIREBASE AUTH ----------------- */
-onAuthStateChanged(auth, (user) => {
-  if (user) loadClientBookings(user);
-  else bookingsDiv.innerHTML = "<p>Please login</p>";
-});
-
-</script>
-
-
-
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
